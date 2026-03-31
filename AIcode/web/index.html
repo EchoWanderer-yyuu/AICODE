@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC 视频监控</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 标题栏 -->
+        <header>
+            <h1>📹 WebRTC 视频监控系统</h1>
+            <div class="status-bar">
+                <span id="conn-status" class="badge badge-off">未连接</span>
+                <span id="fps-display" class="badge">FPS: --</span>
+                <span id="resolution-display" class="badge">--</span>
+                <span id="bitrate-display" class="badge">-- KB/s</span>
+            </div>
+        </header>
+
+        <!-- 控制栏 -->
+        <div class="controls">
+            <div class="control-group">
+                <label for="server-url">信令服务器</label>
+                <input type="text" id="server-url"
+                       value="ws://localhost:8080" placeholder="ws://...">
+            </div>
+            <div class="control-group">
+                <label for="jpeg-quality">JPEG 质量</label>
+                <select id="jpeg-quality">
+                    <option value="30">低 (30%)</option>
+                    <option value="50">中 (50%)</option>
+                    <option value="70" selected>高 (70%)</option>
+                    <option value="90">超高 (90%)</option>
+                </select>
+            </div>
+            <button id="btn-connect" class="btn btn-primary">连接</button>
+            <button id="btn-disconnect" class="btn btn-danger" disabled>断开</button>
+            <button id="btn-fullscreen" class="btn" disabled>全屏</button>
+            <button id="btn-screenshot" class="btn" disabled>截图</button>
+        </div>
+
+        <!-- 视频显示区 -->
+        <div class="video-wrapper" id="video-wrapper">
+            <canvas id="video-canvas"></canvas>
+            <div class="overlay" id="overlay">
+                <div class="overlay-text">点击「连接」开始监控</div>
+            </div>
+            <div class="loading" id="loading" style="display:none">
+                <div class="spinner"></div>
+                <span>正在连接...</span>
+            </div>
+        </div>
+
+        <!-- 统计信息 -->
+        <div class="stats-grid" id="stats-panel" style="display:none">
+            <div class="stat-card">
+                <div class="stat-label">已接收帧</div>
+                <div class="stat-value" id="stat-frames">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">丢帧数</div>
+                <div class="stat-value" id="stat-dropped">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">平均延迟</div>
+                <div class="stat-value" id="stat-latency">-- ms</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">视频码率</div>
+                <div class="stat-value" id="stat-bitrate">-- KB/s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">总流量</div>
+                <div class="stat-value" id="stat-total">-- MB</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">会话时长</div>
+                <div class="stat-value" id="stat-duration">00:00</div>
+            </div>
+        </div>
+
+        <!-- 日志面板 -->
+        <details class="log-panel">
+            <summary>📋 日志</summary>
+            <div id="log-content"></div>
+        </details>
+    </div>
+
+    <script src="client.js"></script>
+</body>
+</html>

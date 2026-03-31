@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file>web/index.html</file>
+        <file>web/style.css</file>
+        <file>web/client.js</file>
+    </qresource>
+</RCC>
