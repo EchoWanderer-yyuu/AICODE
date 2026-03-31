@@ -3,91 +3,199 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebRTC 视频监控</title>
-    <link rel="stylesheet" href="style.css">
+    <title>视频监控</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #111;
+            color: #eee;
+            font-family: system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        h1 { font-size: 20px; margin-bottom: 10px; }
+        .status { font-size: 13px; color: #888; margin-bottom: 12px; }
+        .status.ok { color: #3c3; }
+        .status.err { color: #f44; }
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        input, button {
+            padding: 8px 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #222;
+            color: #eee;
+            font-size: 13px;
+        }
+        button { cursor: pointer; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+        button.primary { background: #4a90d9; border-color: #4a90d9; }
+        .video-box {
+            position: relative;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            max-width: 100%;
+            aspect-ratio: 16/9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #canvas { width: 100%; height: 100%; display: block; }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.7);
+            color: #888;
+            font-size: 14px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+            width: 100%;
+            max-width: 500px;
+        }
+        .stat {
+            background: #1a1a1a;
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+        }
+        .stat-label { font-size: 10px; color: #666; text-transform: uppercase; }
+        .stat-value { font-size: 18px; font-weight: 600; color: #4a90d9; }
+    </style>
 </head>
 <body>
-    <div class="container">
-        <!-- 标题栏 -->
-        <header>
-            <h1>📹 WebRTC 视频监控系统</h1>
-            <div class="status-bar">
-                <span id="conn-status" class="badge badge-off">未连接</span>
-                <span id="fps-display" class="badge">FPS: --</span>
-                <span id="resolution-display" class="badge">--</span>
-                <span id="bitrate-display" class="badge">-- KB/s</span>
-            </div>
-        </header>
+    <h1>📹 实时视频监控</h1>
+    <div id="status" class="status">未连接</div>
 
-        <!-- 控制栏 -->
-        <div class="controls">
-            <div class="control-group">
-                <label for="server-url">信令服务器</label>
-                <input type="text" id="server-url"
-                       value="ws://localhost:8080" placeholder="ws://...">
-            </div>
-            <div class="control-group">
-                <label for="jpeg-quality">JPEG 质量</label>
-                <select id="jpeg-quality">
-                    <option value="30">低 (30%)</option>
-                    <option value="50">中 (50%)</option>
-                    <option value="70" selected>高 (70%)</option>
-                    <option value="90">超高 (90%)</option>
-                </select>
-            </div>
-            <button id="btn-connect" class="btn btn-primary">连接</button>
-            <button id="btn-disconnect" class="btn btn-danger" disabled>断开</button>
-            <button id="btn-fullscreen" class="btn" disabled>全屏</button>
-            <button id="btn-screenshot" class="btn" disabled>截图</button>
-        </div>
-
-        <!-- 视频显示区 -->
-        <div class="video-wrapper" id="video-wrapper">
-            <canvas id="video-canvas"></canvas>
-            <div class="overlay" id="overlay">
-                <div class="overlay-text">点击「连接」开始监控</div>
-            </div>
-            <div class="loading" id="loading" style="display:none">
-                <div class="spinner"></div>
-                <span>正在连接...</span>
-            </div>
-        </div>
-
-        <!-- 统计信息 -->
-        <div class="stats-grid" id="stats-panel" style="display:none">
-            <div class="stat-card">
-                <div class="stat-label">已接收帧</div>
-                <div class="stat-value" id="stat-frames">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">丢帧数</div>
-                <div class="stat-value" id="stat-dropped">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">平均延迟</div>
-                <div class="stat-value" id="stat-latency">-- ms</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">视频码率</div>
-                <div class="stat-value" id="stat-bitrate">-- KB/s</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">总流量</div>
-                <div class="stat-value" id="stat-total">-- MB</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">会话时长</div>
-                <div class="stat-value" id="stat-duration">00:00</div>
-            </div>
-        </div>
-
-        <!-- 日志面板 -->
-        <details class="log-panel">
-            <summary>📋 日志</summary>
-            <div id="log-content"></div>
-        </details>
+    <div class="controls">
+        <input type="text" id="url" value="ws://localhost:8080" placeholder="ws://...">
+        <button id="btnConnect" class="primary">连接</button>
+        <button id="btnStop" disabled>断开</button>
+        <button id="btnShot" disabled>截图</button>
     </div>
 
-    <script src="client.js"></script>
+    <div class="video-box">
+        <canvas id="canvas"></canvas>
+        <div class="overlay" id="overlay">点击「连接」开始</div>
+    </div>
+
+    <div class="stats" id="stats" style="display:none">
+        <div class="stat"><div class="stat-label">FPS</div><div class="stat-value" id="fps">--</div></div>
+        <div class="stat"><div class="stat-label">帧数</div><div class="stat-value" id="frames">0</div></div>
+        <div class="stat"><div class="stat-label">码率</div><div class="stat-value" id="bitrate">--</div></div>
+        <div class="stat"><div class="stat-label">流量</div><div class="stat-value" id="total">0</div></div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        let ws = null, frames = 0, bytes = 0, startT = 0, fpsArr = [];
+
+        function log(s){ console.log(s); }
+
+        function setStatus(s, cls){
+            $('status').textContent = s;
+            $('status').className = 'status ' + (cls||'');
+        }
+
+        function connect(){
+            const url = $('url').value.trim();
+            if(!url) return;
+
+            log('连接 ' + url);
+            setStatus('连接中...', '');
+            $('overlay').textContent = '正在连接...';
+
+            ws = new WebSocket(url);
+            ws.binaryType = 'arraybuffer';
+
+            ws.onopen = () => {
+                log('已连接');
+                setStatus('已连接', 'ok');
+                $('overlay').style.display = 'none';
+                $('stats').style.display = 'grid';
+                $('btnConnect').disabled = true;
+                $('btnStop').disabled = false;
+                $('btnShot').disabled = false;
+                startT = Date.now();
+                frames = 0;
+                bytes = 0;
+            };
+
+            ws.onmessage = e => {
+                if(typeof e.data === 'string') return; // 忽略文本
+
+                frames++;
+                bytes += e.data.byteLength;
+
+                const blob = new Blob([e.data], {type:'image/jpeg'});
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = () => {
+                    const c = $('canvas');
+                    const ctx = c.getContext('2d');
+                    if(c.width !== img.width) c.width = img.width;
+                    if(c.height !== img.height) c.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+                    URL.revokeObjectURL(url);
+                };
+                img.src = url;
+
+                fpsArr.push(Date.now());
+                fpsArr = fpsArr.filter(t => Date.now() - t < 1000);
+
+                if(frames % 20 === 0) updateStats();
+            };
+
+            ws.onerror = () => setStatus('连接错误', 'err');
+            ws.onclose = () => {
+                log('已断开');
+                setStatus('已断开', '');
+                $('overlay').style.display = 'flex';
+                $('overlay').textContent = '已断开';
+                $('btnConnect').disabled = false;
+                $('btnStop').disabled = true;
+                $('btnShot').disabled = true;
+            };
+        }
+
+        function disconnect(){
+            if(ws){ ws.close(); ws = null; }
+        }
+
+        function screenshot(){
+            const link = document.createElement('a');
+            link.download = 'capture-' + Date.now() + '.jpg';
+            link.href = $('canvas').toDataURL('image/jpeg', 0.9);
+            link.click();
+        }
+
+        function updateStats(){
+            const sec = Math.floor((Date.now() - startT) / 1000);
+            $('fps').textContent = fpsArr.length;
+            $('frames').textContent = frames;
+            $('bitrate').textContent = Math.round(bytes / sec / 1024) + ' KB/s';
+            $('total').textContent = (bytes / 1024 / 1024).toFixed(1) + ' MB';
+        }
+
+        $('btnConnect').onclick = connect;
+        $('btnStop').onclick = disconnect;
+        $('btnShot').onclick = screenshot;
+        $('url').onkeydown = e => { if(e.key==='Enter') connect(); };
+    </script>
 </body>
 </html>
